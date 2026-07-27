@@ -40,6 +40,10 @@ export function useAuth() {
 
 const PUBLIC_PATHS = ["/login", "/signup"];
 
+// 로그인은 필요하지만 학생 프로필은 없어도 되는 경로.
+// 학교를 만드는 관리자는 아직 어느 학교에도 속해 있지 않다.
+const PROFILE_OPTIONAL_PATHS = ["/admin/create-school"];
+
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -102,6 +106,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     if (loading) return;
 
     const isPublic = PUBLIC_PATHS.includes(pathname);
+    const isProfileOptional = PROFILE_OPTIONAL_PATHS.includes(pathname);
 
     if (!user && !isPublic) {
       router.replace("/login");
@@ -114,7 +119,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         router.replace("/signup");
       }
       // /signup에 있고 프로필이 없으면 그대로 유지 (2단계 진행)
-    } else if (user && !isPublic && !profile) {
+    } else if (user && !isPublic && !profile && !isProfileOptional) {
       // 로그인은 됐지만 프로필이 없으면 signup으로 보내기
       router.replace("/signup");
     }

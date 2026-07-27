@@ -14,8 +14,14 @@ const NAV_ITEMS = [
 export default function BottomNav() {
   const pathname = usePathname();
 
-  // Hide on auth pages
-  if (pathname === "/login" || pathname === "/signup") return null;
+  // Hide on auth pages — 학교 생성 화면의 관리자는 아직 프로필이 없어
+  // 아래 탭으로 이동하면 곧바로 /signup으로 되돌려진다.
+  if (
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/admin/create-school"
+  )
+    return null;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)]">

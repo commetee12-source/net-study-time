@@ -31,3 +31,6 @@ docs/
 
 # claude local settings (may contain API keys)
 .claude/settings.local.json
+
+# oh-my-claudecode operational state
+.omc/

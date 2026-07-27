@@ -172,6 +172,15 @@ export default function SignupPage() {
               <p className="text-xs text-slate-600 mt-1.5 ml-1">
                 선생님에게 받은 학교 초대코드를 입력하세요
               </p>
+              <p className="text-xs text-slate-600 mt-1 ml-1">
+                선생님이신가요?{" "}
+                <Link
+                  href="/admin/create-school"
+                  className="text-[#4be277] hover:text-[#6bff8f] font-bold transition-colors"
+                >
+                  학교 만들기
+                </Link>
+              </p>
             </div>
 
             <div>

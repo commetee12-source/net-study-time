@@ -69,6 +69,10 @@ CREATE POLICY "Users can view their school" ON schools FOR SELECT TO authenticat
 CREATE POLICY "Admin can update own school" ON schools FOR UPDATE TO authenticated
   USING (admin_user_id = auth.uid());
 
+-- Admin must be able to read back the school they just created (INSERT ... RETURNING)
+CREATE POLICY "Admin can view own school" ON schools FOR SELECT TO authenticated
+  USING (admin_user_id = auth.uid());
+
 CREATE POLICY "Authenticated users can create schools" ON schools FOR INSERT TO authenticated
   WITH CHECK (admin_user_id = auth.uid());
 
@@ -100,7 +104,10 @@ CREATE POLICY "Users can manage own focus logs" ON focus_logs FOR ALL TO authent
 -- ============================================
 
 CREATE OR REPLACE FUNCTION generate_invite_code()
-RETURNS TEXT AS $$
+RETURNS TEXT
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
 DECLARE
   code TEXT;
   exists_check BOOLEAN;
@@ -112,7 +119,7 @@ BEGIN
   END LOOP;
   RETURN code;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE FUNCTION join_school_by_invite(
   p_invite_code TEXT,
@@ -120,10 +127,21 @@ CREATE OR REPLACE FUNCTION join_school_by_invite(
   p_student_id TEXT,
   p_display_name TEXT
 )
-RETURNS UUID AS $$
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE
   v_school_id UUID;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+  -- A caller may only create a profile for themselves.
+  IF p_user_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Cannot create a profile for another user';
+  END IF;
   SELECT id INTO v_school_id FROM schools WHERE invite_code = upper(p_invite_code);
   IF v_school_id IS NULL THEN
     RAISE EXCEPTION 'Invalid invite code';
@@ -132,7 +150,7 @@ BEGIN
   VALUES (p_user_id, v_school_id, p_student_id, p_display_name);
   RETURN v_school_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 CREATE OR REPLACE FUNCTION get_ranking(
   p_school_id UUID,
@@ -146,8 +164,22 @@ RETURNS TABLE (
   display_name TEXT,
   net_study_seconds BIGINT,
   focus_rate NUMERIC
-) AS $$
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+  -- Only members of the school may read its ranking.
+  IF NOT EXISTS (
+    SELECT 1 FROM profiles WHERE id = auth.uid() AND school_id = p_school_id
+  ) THEN
+    RAISE EXCEPTION 'Not a member of this school';
+  END IF;
+
   RETURN QUERY
   SELECT
     RANK() OVER (ORDER BY SUM(s.net_study_seconds) DESC)::BIGINT,
@@ -169,4 +201,13 @@ BEGIN
   ORDER BY SUM(s.net_study_seconds) DESC
   LIMIT p_limit;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+-- Execute privileges: signed-in users only
+REVOKE EXECUTE ON FUNCTION generate_invite_code() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION join_school_by_invite(TEXT, UUID, TEXT, TEXT) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION get_ranking(UUID, TEXT, INTEGER) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION generate_invite_code() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION join_school_by_invite(TEXT, UUID, TEXT, TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION get_ranking(UUID, TEXT, INTEGER) TO authenticated, service_role;
