@@ -44,6 +44,11 @@ const PUBLIC_PATHS = ["/login", "/signup"];
 // 학교를 만드는 관리자는 아직 어느 학교에도 속해 있지 않다.
 const PROFILE_OPTIONAL_PATHS = ["/admin/create-school"];
 
+// 라우팅 가드를 완전히 건너뛰는 경로.
+// 비밀번호 재설정은 로그인 여부와 무관하게(재설정 링크의 복구 세션 포함)
+// 페이지 스스로 상태를 관리하므로 리다이렉트 대상에서 제외한다.
+const BYPASS_PATHS = ["/forgot-password", "/reset-password"];
+
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -104,6 +109,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   // Route protection
   useEffect(() => {
     if (loading) return;
+
+    // 비밀번호 재설정 경로는 가드 없이 페이지가 직접 처리한다.
+    if (BYPASS_PATHS.includes(pathname)) return;
 
     const isPublic = PUBLIC_PATHS.includes(pathname);
     const isProfileOptional = PROFILE_OPTIONAL_PATHS.includes(pathname);

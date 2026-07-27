@@ -7,7 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, User, Hash, Ticket, UserPlus, Zap, ArrowLeft } from "lucide-react";
-import { signUp } from "@/lib/api/auth";
+import { signUp, authErrorMessage } from "@/lib/api/auth";
 import { joinSchool } from "@/lib/api/profiles";
 import { useAuth } from "@/components/providers/AuthProvider";
 
@@ -35,9 +35,7 @@ export default function SignupPage() {
       await signUp(email, password);
       setStep("profile");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "회원가입에 실패했습니다"
-      );
+      setError(authErrorMessage(err, "회원가입에 실패했습니다"));
     } finally {
       setLoading(false);
     }

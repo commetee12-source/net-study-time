@@ -19,7 +19,9 @@ export default function BottomNav() {
   if (
     pathname === "/login" ||
     pathname === "/signup" ||
-    pathname === "/admin/create-school"
+    pathname === "/admin/create-school" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password"
   )
     return null;
 

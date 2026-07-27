@@ -7,7 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, LogIn, Zap } from "lucide-react";
-import { signIn } from "@/lib/api/auth";
+import { signIn, authErrorMessage } from "@/lib/api/auth";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -24,9 +24,7 @@ export default function LoginPage() {
       await signIn(email, password);
       router.replace("/study");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "로그인에 실패했습니다"
-      );
+      setError(authErrorMessage(err, "로그인에 실패했습니다"));
     } finally {
       setLoading(false);
     }
@@ -100,7 +98,15 @@ export default function LoginPage() {
         </form>
 
         {/* Links */}
-        <div className="mt-8 text-center text-sm text-slate-500">
+        <div className="mt-6 text-center">
+          <Link
+            href="/forgot-password"
+            className="text-sm text-slate-500 hover:text-slate-300 transition-colors"
+          >
+            비밀번호를 잊으셨나요?
+          </Link>
+        </div>
+        <div className="mt-4 text-center text-sm text-slate-500">
           계정이 없으신가요?{" "}
           <Link href="/signup" className="text-[#4be277] hover:text-[#6bff8f] font-bold transition-colors">
             회원가입
