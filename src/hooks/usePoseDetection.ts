@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { PoseLandmarker, FilesetResolver, DrawingUtils } from "@mediapipe/tasks-vision";
 import { analyzePose, type StudyState, type PoseAnalysisResult } from "@/lib/pose-analyzer";
 
+// package.json의 "@mediapipe/tasks-vision" 버전과 함께 바꿀 것
+const MEDIAPIPE_VERSION = "0.10.34";
+
 interface UsePoseDetectionOptions {
   onStateChange?: (state: StudyState, result: PoseAnalysisResult) => void;
 }
@@ -41,8 +44,11 @@ export function usePoseDetection(options?: UsePoseDetectionOptions) {
   }, []);
 
   const initPoseLandmarker = useCallback(async () => {
+    // WASM 버전은 package.json의 @mediapipe/tasks-vision 버전과 반드시 같아야 한다.
+    // @latest를 쓰면 새 버전 출시 때 캐시된 로더 JS와 새 .wasm이 섞여
+    // "wasmExports.ud is not a function" 같은 오류로 카메라 분석이 멈춘다.
     const vision = await FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+      `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`
     );
     const landmarker = await PoseLandmarker.createFromOptions(vision, {
       baseOptions: {
